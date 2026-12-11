@@ -2360,9 +2360,14 @@ app.post('/api/upload', requireAuth, upload.single('image'), async (req, res) =>
   res.status(201).json({ success: true, url, filename: req.file.filename });
 });
 
-app.listen(PORT, () => {
-  console.log(`Server běží na http://localhost:${PORT}`);
-  console.log(`Admin token: ${ADMIN_TOKEN ? 'nastaven' : 'NENÍ NASTAVEN (viz .env)'}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`Server běží na http://localhost:${PORT}`);
+    console.log(`Admin token: ${ADMIN_TOKEN ? 'nastaven' : 'NENÍ NASTAVEN (viz .env)'}`);
+  });
+}
 
-module.exports = { app, db };
+// Express app jako výchozí export (Vercel serverless), zachovány i pojmenované exporty
+module.exports = app;
+module.exports.app = app;
+module.exports.db = db;
