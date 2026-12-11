@@ -1,82 +1,4 @@
-// Appended per user request to fix dead clicks:
-document.addEventListener('click', (e) => {
-    const channelItem = e.target.closest('.channel-item, [data-channel], [data-channel-id]');
-    if (channelItem) {
-        const channelId = channelItem.dataset.channelId || channelItem.dataset.channel || channelItem.getAttribute('data-id');
-        if (channelId) {
-            selectChannel(channelId);
-        }
-    }
-});
-
-function selectChannel(channelId) {
-    document.querySelectorAll('.channel-item, .channel-button').forEach(el => el.classList.remove('active'));
-    const activeBtn = document.querySelector(`[data-channel-id="${channelId}"]`);
-    if (activeBtn) activeBtn.classList.add('active');
-
-    ['scrims-container','clips-container','stratbook-container','hall-of-fame-container','wiki-container','veto-container','stream-container','notifications-archive-container'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.classList.add('hidden');
-    });
-    const chatForm = document.getElementById('chat-form');
-    if (chatForm) chatForm.classList.add('hidden');
-
-    const container = document.getElementById('channel-content') || document.querySelector('.channel-content') || document.getElementById('main-content');
-    if (!container) return;
-    container.classList.remove('hidden');
-    container.innerHTML = '';
-
-    if (channelId === 'clips' || channelId === 'Galerie klipů') {
-        renderClipsView(container);
-        return;
-    }
-    if (channelId === 'stratbook' || channelId === 'Stratbook') {
-        renderStratbookView(container);
-        return;
-    }
-    if (channelId === 'novinky' || channelId === 'news') {
-        if (typeof renderNews === 'function') renderNews(container);
-        return;
-    }
-}
-
-function renderClipsView(container) {
-    if (!container) return;
-    container.innerHTML = `
-
-        <div class="clips-container" style="padding: 20px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                <h2>Galerie klipů</h2>
-                <button class="btn-primary" style="background: #e50914; color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer;" onclick="alert('Otevřít modální okno pro klip')">+ Přidat klip</button>
-            </div>
-            <div class="clips-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
-                <div style="background: #1a1a1a; padding: 20px; border-radius: 12px; border: 1px solid #333;">
-                    <h3 style="margin-bottom: 10px; color: #fff;">Ukázkový klip - Clutch 1v3</h3>
-                    <p style="color: #aaa; font-size: 14px;">Zatím zde nejsou žádné další klipy. Klikněte na Přidat klip.</p>
-                </div>
-            </div>
-        </div>
-    `;
-}
-
-function renderStratbookView(container) {
-    container.innerHTML = `
-        <div class="stratbook-container" style="padding: 20px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                <h2>Stratbook - Mapové strategie</h2>
-                <button class="btn-primary" style="background: #e50914; color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer;" onclick="alert('Otevřít modální okno pro taktiku')">+ Přidat taktiku</button>
-            </div>
-            <div class="stratbook-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
-                <div style="background: #1a1a1a; padding: 20px; border-radius: 12px; border: 1px solid #333;">
-                    <h3 style="margin-bottom: 10px; color: #fff;">Mirage - A Execute</h3>
-                    <p style="color: #aaa; font-size: 14px;">Rychlý nájezd na A přes smoke v kanálech a archu.</p>
-                </div>
-            </div>
-        </div>
-    `;
-}
-
-/**
+ /**
  * Herní tým – přihlašovací a registrační stránka
  * Spravuje úvodní animaci, přihlášení (2FA) a dvoufázovou registraci s TOTP.
  */
@@ -780,18 +702,22 @@ const scrimStatus = document.getElementById('scrim-status');
 
 // --- selectChannel ---
   function selectChannel(channelId) {
-    if (channelId === 'clips') {
-      chatForm.classList.add('hidden');
-      if (channelContent) channelContent.classList.remove('hidden');
-      renderClipsView();
-      return;
+    document.querySelectorAll('.channel-item, .channel-button').forEach(el => el.classList.remove('active'));
+    const activeBtn = document.querySelector(`[data-channel-id=${channelId}]`);
+    if (activeBtn) activeBtn.classList.add('active');
+
+    ['scrims-container','clips-container','stratbook-container','hall-of-fame-container','wiki-container','veto-container','stream-container','notifications-archive-container'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    });
+    if (chatForm) chatForm.classList.add('hidden');
+    if (messagePollTimer) clearInterval(messagePollTimer);
+
+    if (channelContent) {
+      channelContent.classList.remove('hidden');
+      channelContent.innerHTML = '';
     }
-    if (channelId === 'stratbook') {
-      chatForm.classList.add('hidden');
-      if (channelContent) channelContent.classList.remove('hidden');
-      renderStratbookView();
-      return;
-    }
+
     let channel = channels.find(item => item.id === channelId);
     if (!channel && channelId === 'wiki') {
       channel = { id: 'wiki', label: 'Taktická Wiki', description: 'Týmová wiki a taktická nástěnka', type: 'wiki' };
