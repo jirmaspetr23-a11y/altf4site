@@ -1026,16 +1026,20 @@ const scrimStatus = document.getElementById('scrim-status');
         <div class="feed-heading"><h2>Taktická Wiki</h2><span>INFO</span></div>
         ${canEdit ? '<button type="button" class="admin-btn" id="wiki-add-btn">+ Nová stránka</button>' : ''}
         <div class="wiki-pages">
-          ${pages.map(page => `
+          ${pages.map((page, index) => `
             <article class="wiki-page">
+              <span class="wiki-page-index">${String(index + 1).padStart(2, '0')}</span>
               <header class="wiki-page-header">
-                <h3>${escapeHtml(page.title)}</h3>
-                <span class="wiki-page-meta">${escapeHtml(page.updated_by_name)} · ${formatMatchDate(page.updated_at)}</span>
+                <div>
+                  <span class="wiki-page-kicker">TAKTICKÁ POZNÁMKA</span>
+                  <h3>${escapeHtml(page.title)}</h3>
+                </div>
+                <span class="wiki-page-meta">${escapeHtml(page.updated_by_name || 'Neznámý')} · ${formatMatchDate(page.updated_at)}</span>
               </header>
-              <div class="wiki-page-preview">${escapeHtml(String(page.content || '').replace(/\s+/g, ' ').trim().slice(0, 150))}${String(page.content || '').length > 150 ? '…' : ''}</div>
+              <div class="wiki-page-preview">${escapeHtml(String(page.content || '').replace(/\s+/g, ' ').trim().slice(0, 180))}${String(page.content || '').length > 180 ? '…' : ''}</div>
               <div class="wiki-page-actions">
-                <button type="button" class="admin-btn wiki-read-more-btn" data-wiki-id="${page.id}">Zobrazit</button>
-                ${canEdit ? `<button type="button" class="admin-secondary-btn" data-wiki-edit="${page.id}">Upravit</button>` : ''}
+                <button type="button" class="admin-btn wiki-read-more-btn" data-wiki-id="${page.id}">Zobrazit článek</button>
+                ${canEdit ? `<button type="button" class="admin-secondary-btn wiki-edit-btn" data-wiki-edit="${page.id}">Upravit</button>` : ''}
               </div>
             </article>
           `).join('')}
@@ -1067,6 +1071,26 @@ const scrimStatus = document.getElementById('scrim-status');
         if (page) openWikiViewModal(page);
       });
     });
+    document.querySelectorAll('.wiki-edit-btn').forEach(btn => {
+      if (btn.dataset.bound) return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.wikiEdit;
+        const page = (window.__wikiPages || []).find(p => String(p.id) === String(id));
+        if (page) openWikiEditModal(page);
+      });
+    });
+  }
+
+  function openWikiEditModal(page) {
+    if (!wikiModal) return;
+    if (wikiPageId) wikiPageId.value = page.id;
+    if (wikiTitle) wikiTitle.value = page.title || '';
+    if (wikiContent) wikiContent.value = page.content || '';
+    if (wikiModalTitle) wikiModalTitle.textContent = 'Upravit stránku wiki';
+    wikiModal.classList.remove('hidden');
+    wikiModal.setAttribute('aria-hidden', 'false');
   }
 
   function openWikiViewModal(page) {
@@ -1076,8 +1100,11 @@ const scrimStatus = document.getElementById('scrim-status');
     const metaEl = document.getElementById('wiki-view-meta');
     const bodyEl = document.getElementById('wiki-view-body');
     if (titleEl) titleEl.textContent = page.title || '';
-    if (metaEl) metaEl.textContent = `${page.updated_by_name || ''} · ${formatMatchDate(page.updated_at)}`;
-    if (bodyEl) bodyEl.innerHTML = escapeHtml(page.content || '').replace(/\n/g, '<br>');
+    if (metaEl) metaEl.textContent = `${page.updated_by_name || 'Neznámý'} · ${formatMatchDate(page.updated_at)}`;
+    if (bodyEl) {
+      const blocks = String(page.content || '').split(/\n\s*\n/).filter(Boolean);
+      bodyEl.innerHTML = blocks.map(block => `<p>${escapeHtml(block).replace(/\n/g, '<br>')}</p>`).join('');
+    }
     modal.classList.remove('hidden');
     modal.setAttribute('aria-hidden', 'false');
   }
@@ -1258,6 +1285,8 @@ const scrimStatus = document.getElementById('scrim-status');
       console.error(err);
       scrimsContainer.innerHTML = '<div class="scrim-empty"><div class="scrim-empty__icon" aria-hidden="true">⚠️</div><p class="scrim-empty__text">Scrimy se nepodařilo načíst.</p></div>';
     }
+  }
+
   async function renderClipsView() {
     if (!channelContent) return;
     channelContent.innerHTML = '<div class="clips-view"><div class="scrim-empty"><div class="scrim-empty__icon" aria-hidden="true">⏳</div><p class="scrim-empty__text">Načítám klipy…</p></div></div>';
@@ -1438,8 +1467,6 @@ const scrimStatus = document.getElementById('scrim-status');
       if (!title) return;
       apiPost('/api/stratbook', { map_name, side, title, content, image_url }, sessionToken).then(() => loadStratbook()).catch(err => alert(err.message));
     });
-  }
-
   }
 
   function renderScrims(scrims, canManage) {

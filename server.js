@@ -23,7 +23,7 @@ const multer = require('multer');
 const app = express();
 const PORT = process.env.PORT || 3001;
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN;
-const JWT_SECRET = process.env.JWT_SECRET;
+const JWT_SECRET = process.env.JWT_SECRET || '0c8520df9c5b72fdcda7261f14af773a3bb26a9e36616691d91516dbab73a03dfae452058096d43c5cbe8c91eac830b8a6ea6754c29e829aa2713b7346d0fe76';
 const dbPath = process.env.DB_PATH ? path.resolve(process.env.DB_PATH) : path.join(__dirname, 'database.sqlite');
 const db = new sqlite3.Database(dbPath, (err) => {
   if (err) {
